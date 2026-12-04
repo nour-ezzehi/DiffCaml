@@ -149,17 +149,18 @@ The script copies the generated JavaScript to `site/diffcaml.js`. Open `index.ht
 ### Deploy to Hugging Face for free
 
 1. Create a new Space with the **Static** SDK (free for everyone).
-2. Copy the contents of `site/` into the Space repository: `index.html`, `style.css`, `app.js`, `diffcaml.js`.
+2. Copy the contents of `site/` into the Space repository: `index.html`, `style.css`, `app.js`, `worker.js`, `diffcaml.js`.
 3. Copy `site/README.md` as the Space's `README.md` (it contains `sdk: static`).
 4. Update the placeholder GitHub URL in `index.html`, `site/README.md`, and `app.js` comment if needed.
-5. Push — the demo is live at `https://<you>-<space>.hf.space`.
+5. Push — the demo is served at the URL shown on the Space page (usually `https://<you>-<space>.static.hf.space/index.html`).
 
-`app.js` calls `window.runDiffCaml("xor-residual|2000|0.05|7")`, which returns the same JSON as the CLI.
+`app.js` sends `"xor-residual|2000|0.05|7"` to `worker.js`, which calls `window.runDiffCaml(...)` inside a Web Worker and returns the same JSON as the CLI. Training runs off the main thread, so the page stays responsive even for 2000 epochs.
 
 Browser-hosting files:
 
 - `bin/js_api.ml` — exports the OCaml pipeline to JavaScript
 - `site/index.html`, `site/style.css`, `site/app.js` — the UI
+- `site/worker.js` — runs training off the main thread so the page never freezes
 - `site/README.md` — Static Space metadata
 - `scripts/build-static.sh` — builds `site/diffcaml.js`
 

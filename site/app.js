@@ -1,5 +1,5 @@
 // Thin UI over the OCaml function exported by js_of_ocaml.
-// window.runDiffCaml("architecture|epochs|lr|seed") -> JSON string
+// The heavy computation runs in a Web Worker so the page stays responsive.
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,29 +52,7 @@ function showError(message) {
   drawLoss([]);
 }
 
-function run() {
-  if (typeof window.runDiffCaml !== "function") {
-    showError("The OCaml JavaScript module did not load. Did you run scripts/build-static.sh?");
-    return;
-  }
-
-  $("error").hidden = true;
-
-  const input = [
-    $("architecture").value,
-    $("epochs").value,
-    $("lr").value,
-    $("seed").value,
-  ].join("|");
-
-  let data;
-  try {
-    data = JSON.parse(window.runDiffCaml(input));
-  } catch (e) {
-    showError(String(e));
-    return;
-  }
-
+function render(data) {
   if (!data.verified) {
     showError(data.error);
     return;
@@ -108,6 +86,69 @@ function run() {
     .join("\n");
 
   drawLoss(data.loss_history);
+}
+
+function compute(input, done) {
+  // Worker keeps the main thread free, so Firefox never reports a frozen page.
+  if (typeof Worker !== "undefined") {
+    try {
+      const worker = new Worker("worker.js");
+      worker.onmessage = (event) => {
+        worker.terminate();
+        done(event.data);
+      };
+      worker.onerror = (event) => {
+        worker.terminate();
+        done({ ok: false, error: event.message || "Worker failed" });
+      };
+      worker.postMessage(input);
+      return;
+    } catch (error) {
+      // Fall back to running on the main thread if Workers are unavailable.
+    }
+  }
+
+  // Fallback: let the browser paint the "Running..." state first.
+  setTimeout(() => {
+    try {
+      done({ ok: true, json: window.runDiffCaml(input) });
+    } catch (error) {
+      done({ ok: false, error: String(error) });
+    }
+  }, 0);
+}
+
+function run() {
+  const button = $("run");
+  button.disabled = true;
+  button.textContent = "Running in background…";
+  $("error").hidden = true;
+  $("summary").textContent =
+    "Verifying, compiling and training… the page stays responsive.";
+  $("shapes").querySelector("tbody").innerHTML = "";
+  $("predictions").textContent = "";
+  drawLoss([]);
+
+  const input = [
+    $("architecture").value,
+    $("epochs").value,
+    $("lr").value,
+    $("seed").value,
+  ].join("|");
+
+  compute(input, (result) => {
+    button.disabled = false;
+    button.textContent = "Verify, compile & train";
+    if (!result.ok) {
+      showError(result.error);
+      return;
+    }
+    try {
+      render(JSON.parse(result.json));
+    } catch (error) {
+      showError(String(error));
+    }
+  });
 }
 
 $("run").addEventListener("click", run);
