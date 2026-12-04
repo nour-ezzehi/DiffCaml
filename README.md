@@ -132,33 +132,50 @@ Options:
 
 The JSON contains the verified shape table, total parameter count, predictions, correctness, and ~50 loss samples for drawing a curve. An invalid architecture returns `{"verified": false, "error": "..."}` instead of crashing.
 
-## 🌐 Try it in the browser (Hugging Face Space)
+## 🌐 Try it in the browser — free Static Space
 
-`app.py` is a Gradio UI that calls the compiled OCaml binary through `subprocess` and renders its JSON. The OCaml code does all the real work.
+The primary demo runs **entirely in the browser**: `bin/js_api.ml` is compiled with `js_of_ocaml`, so the same OCaml verifier, compiler and trainer run as JavaScript. No server, no backend, no paid plan.
 
-### Run the UI locally
+### Build and open it locally
+
+```bash
+opam install js_of_ocaml   # once
+scripts/build-static.sh
+# open site/index.html in a browser
+```
+
+The script copies the generated JavaScript to `site/diffcaml.js`. Open `index.html` directly — there is nothing to start.
+
+### Deploy to Hugging Face for free
+
+1. Create a new Space with the **Static** SDK (free for everyone).
+2. Copy the contents of `site/` into the Space repository: `index.html`, `style.css`, `app.js`, `diffcaml.js`.
+3. Copy `site/README.md` as the Space's `README.md` (it contains `sdk: static`).
+4. Update the placeholder GitHub URL in `index.html`, `site/README.md`, and `app.js` comment if needed.
+5. Push — the demo is live at `https://<you>-<space>.hf.space`.
+
+`app.js` calls `window.runDiffCaml("xor-residual|2000|0.05|7")`, which returns the same JSON as the CLI.
+
+Browser-hosting files:
+
+- `bin/js_api.ml` — exports the OCaml pipeline to JavaScript
+- `site/index.html`, `site/style.css`, `site/app.js` — the UI
+- `site/README.md` — Static Space metadata
+- `scripts/build-static.sh` — builds `site/diffcaml.js`
+
+## 🐳 Optional: Gradio + Docker (requires Hugging Face PRO)
+
+Hugging Face now requires a paid plan (PRO) to create **Gradio or Docker** Spaces; free accounts can create Static Spaces and up to two Gradio Spaces on ZeroGPU. These files are kept as an optional path if you already have PRO:
+
+- `app.py` — Gradio UI that calls the compiled binary through `subprocess`
+- `requirements.txt`, `Dockerfile`, `.dockerignore`, `hf-space/README.md`
+
+To try that UI locally:
 
 ```bash
 pip install -r requirements.txt
 DIFFCAML_CLI=$PWD/_build/default/bin/cli.exe python app.py
+# open http://localhost:7860
 ```
 
-Then open `http://localhost:7860`.
-
-### Deploy to Hugging Face Spaces
-
-1. Create a new **Docker** Space.
-2. Push this repository to the Space (the `.dockerignore` keeps local `_build` artifacts out).
-3. Replace the Space's `README.md` with `hf-space/README.md` so the Space metadata is correct (`sdk: docker`, `app_port: 7860`).
-4. Update the source/blog URL in that README.
-
-The `Dockerfile` builds the CLI in an opam image, then copies the native binary into a small Python + Gradio image. The runtime image needs no OCaml toolchain — only the executable.
-
-Files added for hosting:
-
-- `bin/cli.ml` — machine-friendly OCaml entry point
-- `app.py` — Gradio interface
-- `requirements.txt` — Python dependencies
-- `Dockerfile` — two-stage build
-- `.dockerignore`
-- `hf-space/README.md` — Space metadata
+For a paid Docker Space, create the Space with the Docker SDK and use `hf-space/README.md` as its README (`sdk: docker`, `app_port: 7860`).

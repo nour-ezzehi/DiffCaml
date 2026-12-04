@@ -1,3 +1,3 @@
 (library
  (name graddsl_lib)
- (modules engine tensor1d dsl_ast verifier compiler optim nn))
+ (modules engine tensor1d dsl_ast verifier compiler optim nn api))

@@ -7,3 +7,8 @@
  (public_name ocaml_graddsl_cli)
  (name cli)
  (libraries graddsl_lib))
+
+(executable
+ (name js_api)
+ (modes js)
+ (libraries graddsl_lib js_of_ocaml))
