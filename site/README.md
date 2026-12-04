@@ -16,4 +16,4 @@ Pick an architecture, set the training hyperparameters, and watch the static
 shape verifier catch errors before training and the SGD loop learn XOR. Try
 `invalid-residual` to see a shape bug rejected before any weights are allocated.
 
-Source code and blog post: https://github.com/your-username/DiffCaml
+Source code: https://github.com/nour-ezzehi/DiffCaml.git
