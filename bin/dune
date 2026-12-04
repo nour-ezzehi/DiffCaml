@@ -1,0 +1,9 @@
+(executable
+ (public_name ocaml_graddsl)
+ (name main)
+ (libraries graddsl_lib))
+
+(executable
+ (public_name ocaml_graddsl_cli)
+ (name cli)
+ (libraries graddsl_lib))

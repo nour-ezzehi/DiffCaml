@@ -1,0 +1,31 @@
+# OCaml / dune build artifacts
+_build/
+*.cmi
+*.cmo
+*.cmx
+*.o
+*.a
+*.cma
+*.cmxa
+*.cmxs
+*.cmt
+*.cmti
+.merlin
+
+# Local opam switch / lock files
+.opam-switch/
+*.opam.locked
+
+# Python (Gradio UI)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
