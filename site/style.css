@@ -78,6 +78,9 @@ button:hover { filter: brightness(1.1); }
   overflow-x: auto;
 }
 
+.architecture { margin-bottom: 1rem; }
+#network { width: 100%; height: auto; display: block; }
+
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #334155; }
 th { color: var(--muted); }

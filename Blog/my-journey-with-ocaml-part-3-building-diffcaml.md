@@ -19,6 +19,19 @@ Compiler  →  materializes Engine.param weight matrices
 Trainer   →  forward → loss → backward → SGD
 ```
 
+The network being trained is small enough to show in full:
+
+```mermaid
+flowchart LR
+    I["Input<br/>2 neurons"] --> L1["Linear 2→8 + ReLU<br/>24 params"]
+    L1 --> A["Residual input<br/>8 dims"]
+    A --> L2["Linear 8→8 + Tanh<br/>72 params"]
+    L2 --> SUM(["+ add"])
+    A -.->|skip| SUM
+    SUM --> L3["Linear 8→1 + Sigmoid<br/>9 params"]
+    L3 --> O["Output<br/>1 neuron"]
+```
+
 ## Declaring a network
 
 A network is a `layer_spec`:

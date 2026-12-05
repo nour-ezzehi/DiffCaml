@@ -122,6 +122,19 @@ I also stopped translating from Python. My early code looked like Python written
 
 The project that came out of this is **DiffCaml** (also called OCaml-GradDSL): a zero-dependency deep learning framework in pure OCaml. Its goal is not to compete with PyTorch. It is educational — a place where two things I find fascinating meet: **compiler-style static verification** and **numerical computing**.
 
+The XOR network I use in the demo is tiny — 2 inputs, 8 ReLU neurons, 8 Tanh neurons inside a residual block, and 1 sigmoid output — so it is small enough to draw completely:
+
+```mermaid
+flowchart LR
+    I["Input<br/>2 neurons"] --> L1["Linear 2→8 + ReLU<br/>24 params"]
+    L1 --> A["Residual input<br/>8 dims"]
+    A --> L2["Linear 8→8 + Tanh<br/>72 params"]
+    L2 --> SUM(["+ add"])
+    A -.->|skip| SUM
+    SUM --> L3["Linear 8→1 + Sigmoid<br/>9 params"]
+    L3 --> O["Output<br/>1 neuron"]
+```
+
 The full pipeline looks like this:
 
 ```

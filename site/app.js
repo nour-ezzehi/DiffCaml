@@ -43,12 +43,90 @@ function drawLoss(history) {
   ctx.fillText(`epochs ${history[history.length - 1][0]}`, w - pad - 70, h - 8);
 }
 
+function esc(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function shortName(name) {
+  if (name.startsWith("Activation(")) return name.slice("Activation(".length, -1);
+  if (name.startsWith("Residual[")) return "Residual";
+  return name;
+}
+
+function drawNetwork(table) {
+  const svg = $("network");
+  const boxW = 104;
+  const boxH = 64;
+  const gap = 26;
+  const x0 = 20;
+  const y = 70;
+  const width = x0 * 2 + table.length * boxW + (table.length - 1) * gap;
+  svg.setAttribute("viewBox", `0 0 ${width} 210`);
+
+  let out = `<defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#38bdf8"></path>
+    </marker>
+    <marker id="skip-arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#fbbf24"></path>
+    </marker>
+  </defs>`;
+
+  table.forEach((row, i) => {
+    const x = x0 + i * (boxW + gap);
+    const color = row.layer.startsWith("Residual")
+      ? "#fbbf24"
+      : row.layer.startsWith("Activation")
+      ? "#38bdf8"
+      : row.layer.startsWith("Linear")
+      ? "#4ade80"
+      : "#94a3b8";
+
+    out += `<g>
+      <rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="8"
+            fill="#1e293b" stroke="${color}" stroke-width="2"></rect>
+      <text x="${x + 8}" y="${y + 20}" font-size="12" fill="${color}">${esc(shortName(row.layer))}</text>
+      <text x="${x + 8}" y="${y + 38}" font-size="11" fill="#94a3b8">${row.in} → ${row.out}</text>
+      <text x="${x + 8}" y="${y + 54}" font-size="10" fill="#64748b">${row.params} params</text>
+    </g>`;
+
+    if (i < table.length - 1) {
+      const nextX = x0 + (i + 1) * (boxW + gap);
+      out += `<line x1="${x + boxW}" y1="${y + boxH / 2}"
+                    x2="${nextX}" y2="${y + boxH / 2}"
+                    stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"></line>`;
+    }
+  });
+
+  const residualIndex = table.findIndex((row) => row.layer.startsWith("Residual["));
+  if (residualIndex > 0) {
+    const match = table[residualIndex].layer.match(/\[(\d+) layers\]/);
+    const count = match ? parseInt(match[1], 10) : 0;
+    const startIndex = Math.max(0, residualIndex - count - 1);
+    const sx = x0 + startIndex * (boxW + gap) + boxW / 2;
+    const ex = x0 + residualIndex * (boxW + gap) + boxW / 2;
+    const mid = (sx + ex) / 2;
+    const top = y - 28;
+    out += `<path d="M ${sx} ${y} Q ${mid} ${top} ${ex} ${y}"
+                  fill="none" stroke="#fbbf24" stroke-width="2"
+                  stroke-dasharray="5 4" marker-end="url(#skip-arrow)"></path>
+            <text x="${mid}" y="${top - 6}" text-anchor="middle"
+                  font-size="11" fill="#fbbf24">skip</text>`;
+  }
+
+  svg.innerHTML = out;
+}
+
 function showError(message) {
   $("error").textContent = message;
   $("error").hidden = false;
   $("summary").textContent = "Run failed.";
   $("shapes").querySelector("tbody").innerHTML = "";
   $("predictions").textContent = "";
+  $("network").innerHTML = "";
   drawLoss([]);
 }
 
@@ -69,6 +147,8 @@ function render(data) {
     });
     body.appendChild(tr);
   });
+
+  drawNetwork(data.table);
 
   const finalLoss = data.loss_history[data.loss_history.length - 1][1];
   $("summary").textContent =
@@ -127,6 +207,7 @@ function run() {
     "Verifying, compiling and training… the page stays responsive.";
   $("shapes").querySelector("tbody").innerHTML = "";
   $("predictions").textContent = "";
+  $("network").innerHTML = "";
   drawLoss([]);
 
   const input = [
